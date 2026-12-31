@@ -8,7 +8,7 @@ from sqlalchemy import Enum as SAEnum
 
 
 def str_enum(py_enum: type[Enum], name: str) -> SAEnum:
-    """Store an enum as its plain string value (SQLite/D1 has no enum types)."""
+    """Store an enum as its plain string value (SQLite has no enum types)."""
     values: Callable[[type[Enum]], list[str]] = lambda e: [m.value for m in e]  # noqa: E731
     return SAEnum(
         py_enum, name=name, native_enum=False, create_constraint=False, values_callable=values

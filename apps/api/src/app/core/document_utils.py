@@ -86,7 +86,7 @@ def create_numbered_document(
             ),
         ),
     ]
-    # D1 allows at most 100 bound parameters per statement.
+    # SQLite limits how many parameters a statement can have.
     for i in range(0, len(mark_items), _MAX_IDS_PER_STATEMENT):
         chunk = mark_items[i : i + _MAX_IDS_PER_STATEMENT]
         marks = ", ".join("?" for _ in chunk)

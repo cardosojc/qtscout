@@ -43,7 +43,7 @@ class Document(Base):
     )
     signed_at: Mapped[datetime | None] = mapped_column("signedAt", DateTime, nullable=True)
 
-    # Eager-load explicitly (selectinload) — lazy loads raise, to keep D1 round-trips visible.
+    # Eager-load explicitly (selectinload) — lazy loads raise, to keep queries visible.
     created_by: Mapped["Profile"] = relationship(
         "Profile", foreign_keys=[created_by_id], lazy="raise"
     )

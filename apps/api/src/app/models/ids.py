@@ -4,10 +4,8 @@ Profile uses uuid (`@default(uuid())`); every other table uses cuid
 (`@default(cuid())`). These run app-side, so the columns have no DB default.
 
 `cuid_id` implements cuid v1 (same 25-char shape as Prisma's): "c" + timestamp
-+ counter + fingerprint + random, all base36. It is inline because the `cuid`
-package has no wheel the Worker can install. Randomness comes from `secrets` at
-call time — never from state captured in the Worker's deploy-time snapshot,
-which every isolate starts from.
++ counter + fingerprint + random, all base36. Randomness
+comes from `secrets`.
 """
 
 import secrets

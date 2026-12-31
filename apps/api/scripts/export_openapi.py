@@ -6,14 +6,10 @@ the app imports without real credentials.
 """
 
 import json
-import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-os.environ.setdefault("AUTH_MODE", "dev")
-os.environ.setdefault("AUTH_DEV_EMAIL", "export@local")
 
 from app.main import app  # noqa: E402
 

@@ -1,7 +1,7 @@
-"""PDF page HTML (rendered by Browser Run in the Worker). Without a browser here,
-assert the HTML the renderer would send: fonts inlined, body content present,
-no URL the browser would have to fetch (our hostname is behind Access)."""
+"""PDF page HTML: fonts inlined, body content present, no URL the browser would
+have to fetch. With Chromium installed, also the PDF itself."""
 
+import asyncio
 import re
 from datetime import UTC, datetime
 
@@ -58,15 +58,28 @@ def test_document_html_oficio_signed() -> None:
     _no_external_urls(html)
 
 
-async def test_pdf_renders_locally_or_reports_unavailable() -> None:
-    # With Playwright's Chromium installed this is a real PDF; without it, the
-    # renderer reports PdfUnavailable (-> 503) rather than failing obscurely.
+async def test_pdf_renders_without_scripts_or_network() -> None:
+    """What users write goes in as it is, so it mustn't reach the server's network."""
+    reached: list[bytes] = []
+
+    async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        reached.append(await reader.readline())
+        writer.close()
+
+    server = await asyncio.start_server(serve, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    url = f"http://127.0.0.1:{port}"
+    content = (
+        f'<img src="{url}/img"><iframe src="{url}/frame"></iframe>'
+        f'<link rel="stylesheet" href="{url}/css"><script>fetch("{url}/js")</script>'
+    )
+    agenda = {**_MEETING["agenda"], "items": [{"title": "X", "content": content}]}  # type: ignore[dict-item]
+    assert f"{url}/img" in meeting_html({**_MEETING, "agenda": agenda})
     try:
-        pdf = await generate_meeting_pdf(_MEETING)
+        pdf = await generate_meeting_pdf({**_MEETING, "agenda": agenda})
     except PdfUnavailable:
-        pytest.skip("no local Chromium")
-    except Exception as err:  # browser binary missing
-        if "Executable doesn't exist" in str(err):
-            pytest.skip("Playwright Chromium not installed")
-        raise
+        pytest.skip("Playwright Chromium not installed")
+    finally:
+        server.close()
     assert pdf.startswith(b"%PDF-")
+    assert reached == []

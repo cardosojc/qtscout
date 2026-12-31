@@ -18,6 +18,7 @@ build/
 .env.development.local
 .env.test.local
 .env.production.local
+.env.server
 
 # Debug logs
 npm-debug.log*
@@ -44,11 +45,6 @@ prisma/*.db-journal
 
 # Vercel
 .vercel
-
-# Cloudflare / OpenNext
-.open-next/
-.wrangler/
-apps/web/.dev.vars
 
 # Playwright
 .auth/

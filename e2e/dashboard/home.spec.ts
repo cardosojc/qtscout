@@ -1,9 +1,6 @@
 import { test, expect } from '@playwright/test'
 
 test.describe('Dashboard — Home Page', () => {
-  // No "not signed in" case: in production Cloudflare Access handles sign-in
-  // before the app loads, and locally the API authenticates every request as
-  // the test user (AUTH_MODE=dev).
   test('authenticated user is redirected to /meetings', async ({ page }) => {
     // The home page redirects signed-in users to /meetings once the profile
     // loads (a few auth round-trips). Use waitUntil:'commit' so the initial

@@ -128,7 +128,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ enabledDocTypes }: SidebarProps) {
-  const { user, loading, denied, signOut } = useAuth()
+  const { user, loading, signOut } = useAuth()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -281,11 +281,7 @@ export function Sidebar({ enabledDocTypes }: SidebarProps) {
               </div>
             )
           })
-        ) : (
-          <p className="px-3 py-2.5 text-sm text-blue-100 dark:text-gray-300">
-            {denied ? 'Sem acesso a esta aplicação. Contacte um administrador.' : null}
-          </p>
-        )}
+        ) : null}
       </nav>
 
       {/* Bottom section */}

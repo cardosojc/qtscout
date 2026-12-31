@@ -17,6 +17,7 @@ from app.models.document import (  # noqa: E402,F401
     DocumentSettings,
     OrdemItem,
 )
+from app.models.login import Credential, LoginSession, PasswordLink  # noqa: E402,F401
 from app.models.meeting import Meeting, MeetingAttendee, MeetingType  # noqa: E402,F401
 from app.models.profile import Profile  # noqa: E402,F401
 from app.models.scout import (  # noqa: E402,F401
@@ -40,4 +41,7 @@ __all__ = [
     "DocumentSequence",
     "DocumentSettings",
     "OrdemItem",
+    "Credential",
+    "PasswordLink",
+    "LoginSession",
 ]

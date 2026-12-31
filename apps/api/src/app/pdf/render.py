@@ -1,15 +1,13 @@
-"""Render meeting/document PDFs with Cloudflare Browser Run (headless Chromium).
+"""Render meeting/document PDFs with headless Chromium (Playwright).
 
-The page HTML (Jinja2 templates + the body builders) is sent to the Worker's
-`BROWSER` binding (`quickAction("pdf")`). The repeating header/footer are
-Chromium print templates: they can't load URLs or the page's fonts, so they use
-inline styles and data-URI logos. The page fonts (Latin-subset WOFF2) are inlined
-as data URIs too — Browser Run can't fetch from our hostname, which sits behind
-Cloudflare Access.
+The page HTML comes from the Jinja2 templates + the body builders. The repeating
+header/footer are Chromium print templates: they can't load URLs or the page's
+fonts, so they use inline styles and data-URI logos. The page fonts (Latin-subset
+WOFF2) are inlined too, so nothing is fetched: the page holds what users wrote,
+so it runs without JavaScript and without access to the network.
 
-Outside the Worker (local dev, E2E) the same HTML and print options go to a
-local Chromium via Playwright, if installed (dev dependency); otherwise
-`PdfUnavailable` is raised.
+Chromium comes with the container image; locally, `playwright install chromium`.
+Without it `PdfUnavailable` is raised.
 """
 
 import asyncio
@@ -18,6 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader
+from playwright.async_api import Error as PlaywrightError
+from playwright.async_api import PdfMargins, Route, async_playwright
 
 from app.pdf.html_builders import (
     DOC_TYPE_LABELS,
@@ -25,7 +25,6 @@ from app.pdf.html_builders import (
     build_meeting_body,
     format_date_pt,
 )
-from app.runtime import IN_WORKER, binding, to_js_obj
 
 _DIR = Path(__file__).parent
 _env = Environment(loader=FileSystemLoader(str(_DIR / "templates")), autoescape=False)
@@ -35,20 +34,14 @@ _LINE2 = "Escutismo Católico Português"
 _LOCATION = "Olivais"
 
 # Page margins; the top/bottom ones hold the header/footer templates.
-_MARGIN = {"top": "34mm", "bottom": "18mm", "left": "20mm", "right": "20mm"}
+_MARGIN: PdfMargins = {"top": "34mm", "bottom": "18mm", "left": "20mm", "right": "20mm"}
 
-
-# Browser Run rate-limits quick actions (on Workers Free: 1 every 10 s per
-# account). On 429 wait as told by Retry-After, once, up to this many seconds.
-_MAX_RETRY_WAIT = 11.0
+# One at a time: a small server doesn't have the memory for many browsers.
+_one_at_a_time = asyncio.Semaphore(1)
 
 
 class PdfUnavailable(RuntimeError):
-    """No browser binding (local dev / tests)."""
-
-
-class PdfBusy(RuntimeError):
-    """Browser Run is rate-limiting us; the user should retry shortly."""
+    """Chromium isn't installed (local dev / tests)."""
 
 
 def _data_uri(path: Path, mime: str) -> str:
@@ -63,7 +56,7 @@ def _font_face(family: str, filename: str, weight: str = "normal") -> str:
     )
 
 
-# Read once at import (lands in the Worker's deploy-time snapshot; ~180 KB).
+# Read once at import (~180 KB).
 _FONTS_CSS = "\n".join(
     [
         _font_face("Lato", "Lato-Regular.woff2"),
@@ -90,60 +83,30 @@ font-size:7pt;color:#666;">CNE - instituição de utilidade pública &nbsp;·&nb
 Página <span class="pageNumber"></span> de <span class="totalPages"></span></div>"""
 
 
-def _retry_after(resp: Any) -> float:
-    try:
-        seconds = float(resp.headers.get("Retry-After") or _MAX_RETRY_WAIT)
-    except (TypeError, ValueError):
-        seconds = _MAX_RETRY_WAIT
-    return min(max(seconds, 1.0), _MAX_RETRY_WAIT)
+async def _offline(route: Route) -> None:
+    await route.abort()
 
 
 async def _render(html: str) -> bytes:
-    browser = binding("BROWSER")
-    if browser is None:
-        return await _render_locally(html)
-    options = {
-        "html": html,
-        "pdfOptions": {
-            "format": "a4",
-            "printBackground": True,
-            "displayHeaderFooter": True,
-            "headerTemplate": _HEADER,
-            "footerTemplate": _FOOTER,
-            "margin": _MARGIN,
-        },
-    }
-    resp = await browser.quickAction("pdf", to_js_obj(options))
-    if int(resp.status) == 429:
-        await asyncio.sleep(_retry_after(resp))
-        resp = await browser.quickAction("pdf", to_js_obj(options))
-        if int(resp.status) == 429:
-            raise PdfBusy("Browser Run rate limit")
-    if int(resp.status) != 200:
-        raise RuntimeError(f"PDF generation failed (Browser Run status {resp.status})")
-    return bytes(await resp.bytes())
-
-
-async def _render_locally(html: str) -> bytes:
-    """Local dev / E2E: the same Chromium print-to-PDF, via Playwright."""
-    if IN_WORKER:
-        raise PdfUnavailable("PDF rendering needs the Browser Run binding")
-    try:
-        from playwright.async_api import PdfMargins, async_playwright
-    except ImportError as err:
-        raise PdfUnavailable("Install Playwright to render PDFs locally") from err
-    async with async_playwright() as pw:
-        chromium = await pw.chromium.launch()
+    async with _one_at_a_time, async_playwright() as pw:
         try:
-            page = await chromium.new_page()
-            await page.set_content(html, wait_until="networkidle")
+            chromium = await pw.chromium.launch()
+        except PlaywrightError as err:
+            if "Executable doesn't exist" in str(err):
+                raise PdfUnavailable("Run: playwright install chromium") from err
+            raise
+        try:
+            context = await chromium.new_context(java_script_enabled=False)
+            await context.route("**/*", _offline)
+            page = await context.new_page()
+            await page.set_content(html)
             return await page.pdf(
                 format="A4",
                 print_background=True,
                 display_header_footer=True,
                 header_template=_HEADER,
                 footer_template=_FOOTER,
-                margin=PdfMargins(**_MARGIN),  # type: ignore[typeddict-item]
+                margin=_MARGIN,
             )
         finally:
             await chromium.close()

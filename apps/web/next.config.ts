@@ -1,28 +1,24 @@
+import path from "node:path";
 import type { NextConfig } from "next";
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
-// The browser only ever calls the same-origin `/api/*`. In production the
-// Worker entry (worker.ts) hands those to the API Worker over a service binding,
-// before Next sees them. Locally (`next dev`) there is no binding, so they are
-// proxied to API_ORIGIN (the API under `pywrangler dev` or uvicorn).
-const apiOrigin = (process.env.API_ORIGIN ?? "").replace(/\/$/, "");
+// The browser only ever calls the same-origin `/api/*`, which goes to the API
+// here. Fixed at build time: in the image it's the compose service (Dockerfile).
+const apiOrigin = (process.env.API_ORIGIN ?? "http://localhost:3001").replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  // The server and only what it needs, for the container. The workspace's root
+  // is two folders up.
+  output: "standalone",
+  outputFileTracingRoot: path.join(__dirname, "../.."),
   // Workspace packages ship raw TypeScript; Next must transpile them.
   transpilePackages: ["@qtscout/types"],
+  experimental: {
+    // The AI rewrite and the SIIE imports can take longer than the default 30 s.
+    proxyTimeout: 120_000,
+  },
   async rewrites() {
-    return apiOrigin ? [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }] : [];
+    return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
   },
 };
-
-// Makes Cloudflare bindings (e.g. the Flagship FLAGS binding) available to
-// getCloudflareContext() under `next dev`, not just `wrangler dev`. Must be
-// dev-only: it unconditionally opens a remote wrangler proxy session, which
-// needs auth and breaks `next build` in non-interactive CI (no
-// CLOUDFLARE_API_TOKEN) even though it happens to work locally when already
-// logged into wrangler.
-if (process.env.NODE_ENV === "development") {
-  initOpenNextCloudflareForDev();
-}
 
 export default nextConfig;

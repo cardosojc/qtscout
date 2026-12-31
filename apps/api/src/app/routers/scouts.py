@@ -33,7 +33,7 @@ from app.schemas.scout import (
 
 router = APIRouter(prefix="/scouts", tags=["scouts"])
 
-# Rows per multi-row INSERT: 10 params each, under D1's 100-parameter limit.
+# Rows per multi-row INSERT: 10 params each.
 _CAMP_ROWS_PER_INSERT = 9
 
 
