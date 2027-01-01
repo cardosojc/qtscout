@@ -30,7 +30,7 @@ apps/
     │   ├── core/                 # ordem_*, siie_*, document_utils, meeting_search, ordem_categories(.json)
     │   └── pdf/                  # render.py (Chromium) + html_builders + templates + fonts + assets
     ├── migrations/               # database schema (0001 generated from the models)
-    ├── scripts/                  # gen_schema, local_db, password_link, export_openapi, import_d1 (one-off)
+    ├── scripts/                  # gen_schema, local_db, password_link, export_openapi
     └── tests/                    # pytest
 
 packages/

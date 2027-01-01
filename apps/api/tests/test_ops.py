@@ -1,9 +1,7 @@
-"""Migrations, backups and the import from D1, on database files."""
+"""Migrations and backups, on database files."""
 
 import gzip
 import sqlite3
-import subprocess
-import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -13,7 +11,6 @@ from app import backup, migrate
 from app.config import get_settings
 from app.models import Base
 
-ROOT = Path(__file__).parents[1]
 INSERT = "INSERT INTO profiles (id, username, email, name) VALUES (?, ?, ?, ?)"
 
 
@@ -103,31 +100,3 @@ def test_missing_database_is_no_backup(file: Path) -> None:
     with pytest.raises(sqlite3.Error):
         backup.backup_now()
     assert not file.exists() and not (backup._dir() / "last-success").exists()
-
-
-def test_import_from_d1(file: Path, tmp_path: Path) -> None:
-    """With a stand-in for wrangler that answers from a SQLite file."""
-    migrate.main()
-    for i in range(450):  # more than a page
-        _add(file, f"P{i:03}")
-    conn = sqlite3.connect(file)
-    conn.execute("INSERT INTO meeting_search VALUES ('m1', 'CA-1', 'Sede', 'Reunião', '')")
-    for table in ("credentials", "password_links", "sessions", "schema_migrations"):
-        conn.execute(f"DROP TABLE {table}")
-    conn.commit()
-    conn.close()
-    fake = tmp_path / "wrangler.py"
-    fake.write_text(
-        "import json, sqlite3, sys\n"
-        f"c = sqlite3.connect({str(file)!r}); c.row_factory = sqlite3.Row\n"
-        "rows = [dict(r) for r in c.execute(sys.argv[-1])]\n"
-        "print(json.dumps([{'results': rows, 'success': True}]))\n"
-    )
-    out = tmp_path / "import.db"
-    run = [sys.executable, str(ROOT / "scripts/import_d1.py"), str(out)]
-    subprocess.run([*run, "--wrangler", f"{sys.executable} {fake}"], check=True)
-    assert _names(out) == _names(file)
-    conn = sqlite3.connect(out)
-    match = "SELECT meeting_id FROM meeting_search WHERE meeting_search MATCH 'reuniao'"
-    assert conn.execute(match).fetchall() == [("m1",)]
-    conn.close()

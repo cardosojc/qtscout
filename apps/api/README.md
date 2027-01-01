@@ -59,6 +59,6 @@ src/
     core/        ordem assembler/resolver/permissions, SIIE import, search, numbering
     pdf/         Jinja2 templates + Chromium renderer + fonts/assets
 migrations/      database schema
-scripts/         gen_schema, local_db, password_link, export_openapi, import_d1 (one-off)
+scripts/         gen_schema, local_db, password_link, export_openapi
 tests/           pytest
 ```
