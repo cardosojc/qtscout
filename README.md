@@ -3,6 +3,9 @@
 Meeting minutes + document management for **Agrupamento 61 – Santa Maria dos
 Olivais** (CNE). All user-facing strings are pt-PT.
 
+Developed on [Forgejo](https://git.cardosojcs.org/cardosojc/qtscout); the
+repository on GitHub is a read-only mirror.
+
 ## Architecture
 
 Containers on one server ([`compose.yaml`](compose.yaml)), deployed by Coolify:

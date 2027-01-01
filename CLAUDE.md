@@ -10,6 +10,7 @@ npm workspaces + Turborepo for the TS side; the backend is a **FastAPI (Python)*
 app on a **SQLite** file. Everything runs as containers on one server, deployed
 by **Coolify** from the Forgejo repository (`compose.yaml`, runbook `DEPLOY.md`).
 Don't bring in services or packages that only work on one hosting provider.
+GitHub only has a read-only mirror: push and open pull requests on Forgejo.
 (It ran on Cloudflare, Supabase and Vercel before; see the git history.)
 
 - `apps/web` — Next.js 16 UI (no DB / business logic). Calls the API via
@@ -203,7 +204,7 @@ profile emails → **per-row upsert** with per-row commit + try/except.
   `apps/api/src/app/{deps,auth,db,config,main}.py`, `migrate.py` (schema),
   `backup.py` (the `backup` container: daily copies, restore).
 - `apps/api/migrations/` — database schema. `apps/api/scripts/` — `gen_schema.py`,
-  `local_db.py`, `password_link.py`, `export_openapi.py`, `import_d1.py` (one-off).
+  `local_db.py`, `password_link.py`, `export_openapi.py`.
 - `compose.yaml`, `apps/{web,api}/Dockerfile` — deployment.
   `.forgejo/workflows/ci.yml` — tests, then moves `production`, which Coolify deploys.
 - `packages/types/src/` — domain types + FE runtime helpers.
@@ -211,7 +212,7 @@ profile emails → **per-row upsert** with per-row commit + try/except.
 
 ## Deeper reading
 
-- `DEPLOY.md` — Coolify setup, users, backups, the move from Cloudflare.
+- `DEPLOY.md` — Coolify setup, users, backups.
   `apps/api/README.md` — API setup and layout.
 - `docs/architecture.md` — deeper architecture dive (kept current with the
   FastAPI backend). When it drifts from the code, the code wins.
