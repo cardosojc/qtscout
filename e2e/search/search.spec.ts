@@ -28,9 +28,9 @@ test.describe('Search', () => {
     await page.waitForLoadState('networkidle')
 
     // Should show a results count ("N resultados") or the no-results message
-    const hasResults = await page.getByText(/\d+ resultados?/).first().isVisible().catch(() => false)
-    const noResults = await page.getByText('Nenhum resultado encontrado.').isVisible().catch(() => false)
-    expect(hasResults || noResults).toBeTruthy()
+    await expect(
+      page.getByText(/\d+ resultados?/).first().or(page.getByText('Nenhum resultado encontrado.')),
+    ).toBeVisible()
   })
 
   test('filter by meeting type triggers search', async ({ page }) => {

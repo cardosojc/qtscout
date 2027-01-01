@@ -1,13 +1,14 @@
-import { Page, expect } from '@playwright/test'
+import { Page, test } from '@playwright/test'
 
-// Consecutive days from tomorrow: unique within a run (each run gets a fresh
-// database) and inside the current scout year, which the meetings list shows by
-// default. Today itself is left to create.spec.
-let meetingDayOffset = 0
+// Days from tomorrow on: unique within a run (each run gets a fresh database) and
+// inside the current scout year, which the meetings list shows by default. Today
+// itself is left to create.spec. After a failure Playwright goes on in a new
+// worker, where the count starts again: each worker has its own ten days.
+let meetingsInWorker = 0
 function uniqueMeetingDate(): string {
-  meetingDayOffset += 1
-  const day = new Date(Date.now() + meetingDayOffset * 86_400_000)
-  return day.toISOString().split('T')[0]
+  meetingsInWorker += 1
+  const offset = test.info().workerIndex * 10 + meetingsInWorker
+  return new Date(Date.now() + offset * 86_400_000).toISOString().split('T')[0]
 }
 
 export async function createTestMeeting(page: Page, overrides: {
