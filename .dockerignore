@@ -1,0 +1,14 @@
+# For apps/web/Dockerfile (the API has its own, in apps/api).
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages
+!apps/web
+**/node_modules
+**/.next
+**/.open-next
+**/.wrangler
+**/.turbo
+**/.env*
+**/*.tsbuildinfo

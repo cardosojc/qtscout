@@ -1,9 +1,9 @@
 # Performance follow-ups
 
 > **Historical (June 2026).** Written for the FastAPI + Supabase Postgres setup.
-> Since the move to Cloudflare (Python Worker on D1, Access instead of Supabase
-> auth) the DB-hop and auth findings below no longer apply as written; the web
-> items may still be relevant.
+> The database is now a local SQLite file and auth is the app's own, so
+> the DB-hop and auth findings below no longer apply as written; the web items may
+> still be relevant.
 
 After the FastAPI migration the app felt slow on every navigation/action. A
 measurement-driven pass (June 2026) traced and fixed the per-request overhead:

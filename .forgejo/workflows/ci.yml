@@ -1,0 +1,77 @@
+name: Test and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push supersedes a pull request's run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: astral-sh/setup-uv@v6
+
+      - run: npm ci
+
+      - name: API dependencies and Chromium (PDFs)
+        run: cd apps/api && uv sync --frozen && uv run playwright install --with-deps chromium
+
+      - name: API lint, types and tests
+        run: cd apps/api && uv run ruff check src tests scripts && uv run mypy src/app && uv run pytest
+
+      - run: npm run lint
+
+      - run: npm run typecheck
+
+      - run: npm run sync:categories:check && npm run sync:especialidades:check
+
+      # A throwaway database, the API under uvicorn and `next dev`
+      # (playwright.config.ts). No secrets needed.
+      - name: End-to-end tests
+        run: npx playwright install --with-deps chromium && npm run test:e2e
+
+      - name: Upload the report, with videos and traces
+        if: ${{ failure() }}
+        uses: forgejo/upload-artifact@v4
+        with:
+          name: playwright
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  # What the server builds when it's updated (DEPLOY.md).
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build apps/api
+      - run: docker build -f apps/web/Dockerfile .
+
+  # The server deploys the `production` branch (DEPLOY.md): what's on main gets
+  # there once its tests pass. Never forced: an older run can't take it back.
+  release:
+    needs: [test, images]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git push origin "$GITHUB_SHA:refs/heads/production"

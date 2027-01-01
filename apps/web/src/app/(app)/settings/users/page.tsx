@@ -47,6 +47,8 @@ export default function UsersSettingsPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null)
   const [newUser, setNewUser] = useState({ name: '', username: '', email: '', role: 'MEMBER' as UserRole })
   const [creating, setCreating] = useState(false)
+  // The one-time link to pass on to someone, shown until dismissed.
+  const [link, setLink] = useState<{ name: string; url: string } | null>(null)
 
   useEffect(() => {
     if (!authLoading && session && session.role !== 'ADMIN') router.replace('/')
@@ -92,6 +94,7 @@ export default function UsersSettingsPage() {
       const data = await res.json()
       if (res.ok) {
         setUsers((prev) => [...prev, data.user])
+        setLink({ name: data.user.name, url: window.location.origin + data.passwordLink })
         setNewUser({ name: '', username: '', email: '', role: 'MEMBER' })
         showToast('Utilizador adicionado', 'success')
       } else {
@@ -101,6 +104,33 @@ export default function UsersSettingsPage() {
       showToast('Erro ao adicionar utilizador', 'error')
     } finally {
       setCreating(false)
+    }
+  }
+
+  const handleNewLink = async (user: User) => {
+    const confirmed = await showConfirm({
+      title: 'Nova ligação de acesso',
+      message: `Criar uma ligação para "${user.name}" definir uma nova palavra-passe? A atual funciona até a ligação ser usada.`,
+      confirmLabel: 'Criar ligação',
+    })
+    if (!confirmed) return
+    try {
+      const res = await apiFetch(`/api/users/${user.id}/password-link`, { method: 'POST' })
+      const data = await res.json()
+      if (res.ok) setLink({ name: user.name, url: window.location.origin + data.passwordLink })
+      else showToast(data.error || 'Erro ao criar ligação', 'error')
+    } catch {
+      showToast('Erro ao criar ligação', 'error')
+    }
+  }
+
+  const copyLink = async () => {
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link.url)
+      showToast('Ligação copiada', 'success')
+    } catch {
+      showToast('Não foi possível copiar. Selecione e copie a ligação.', 'error')
     }
   }
 
@@ -159,7 +189,7 @@ export default function UsersSettingsPage() {
           <div>
             <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Adicionar utilizador</h2>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              A pessoa entra com um código enviado para este email — não há palavra-passe.
+              Depois de adicionar, envie à pessoa a ligação que aparece aqui, para definir a palavra-passe.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -209,6 +239,41 @@ export default function UsersSettingsPage() {
             </button>
           </div>
         </form>
+
+        {link && (
+          <div
+            role="status"
+            className="mb-6 p-4 border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 rounded-lg"
+          >
+            <p className="text-sm text-gray-900 dark:text-white">
+              Envie esta ligação a <strong>{link.name}</strong>. Serve uma única vez, durante 7 dias, e não volta a
+              ser mostrada.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <input
+                aria-label="Ligação para definir a palavra-passe"
+                readOnly
+                value={link.url}
+                onFocus={(e) => e.target.select()}
+                className="flex-1 min-w-48 text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              />
+              <button
+                type="button"
+                onClick={copyLink}
+                className="px-3 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+              >
+                Copiar
+              </button>
+              <button
+                type="button"
+                onClick={() => setLink(null)}
+                className="px-3 py-2 text-sm font-medium rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        )}
 
         {loading ? (
           <div className="space-y-3">
@@ -261,6 +326,18 @@ export default function UsersSettingsPage() {
                     <option value="LEADER">Chefe</option>
                     <option value="ADMIN">Administrador</option>
                   </select>
+
+                  {/* New password link */}
+                  <button
+                    onClick={() => handleNewLink(user)}
+                    title="Nova ligação para definir a palavra-passe"
+                    aria-label={`Nova ligação de acesso para ${user.name}`}
+                    className="flex-shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 dark:hover:text-blue-400 transition-colors"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                    </svg>
+                  </button>
 
                   {/* Delete */}
                   <button

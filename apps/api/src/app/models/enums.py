@@ -1,4 +1,4 @@
-"""Enum value sets. Stored as plain strings (`str_enum`); D1/SQLite has no enum
+"""Enum value sets. Stored as plain strings (`str_enum`); SQLite has no enum
 types, so the values are only enforced app-side.
 """
 

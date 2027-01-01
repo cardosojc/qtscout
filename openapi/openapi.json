@@ -57,40 +57,128 @@
         ],
         "summary": "Get Profile",
         "operationId": "get_profile_api_auth_profile_get",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionUser"
                 }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
+              }
             }
           },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
-              ],
-              "title": "Cf Authorization"
+              }
             }
           }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
         ],
+        "summary": "Login",
+        "operationId": "login_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Payload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionUser"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Logout",
+        "operationId": "logout_api_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Logout Api Auth Logout Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Set Password",
+        "description": "Set the password with a one-time link's token, and sign in.",
+        "operationId": "set_password_api_auth_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Payload"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -122,53 +210,19 @@
         ],
         "summary": "Get Roles",
         "operationId": "get_roles_api_profile_roles_get",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
-                    "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "type": "array"
                   },
+                  "type": "object",
                   "title": "Response Get Roles Api Profile Roles Get"
                 }
               }
@@ -192,51 +246,17 @@
         ],
         "summary": "Put Roles",
         "operationId": "put_roles_api_profile_roles_put",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
                 "additionalProperties": true,
+                "type": "object",
                 "title": "Payload"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -244,13 +264,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
-                    "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "type": "array"
                   },
+                  "type": "object",
                   "title": "Response Put Roles Api Profile Roles Put"
                 }
               }
@@ -276,47 +296,12 @@
         ],
         "summary": "Get Section",
         "operationId": "get_section_api_profile_section_get",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
                     "anyOf": [
                       {
@@ -327,6 +312,7 @@
                       }
                     ]
                   },
+                  "type": "object",
                   "title": "Response Get Section Api Profile Section Get"
                 }
               }
@@ -350,51 +336,17 @@
         ],
         "summary": "Put Section",
         "operationId": "put_section_api_profile_section_put",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
                 "additionalProperties": true,
+                "type": "object",
                 "title": "Payload"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -402,7 +354,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
                     "anyOf": [
                       {
@@ -413,6 +364,7 @@
                       }
                     ]
                   },
+                  "type": "object",
                   "title": "Response Put Section Api Profile Section Put"
                 }
               }
@@ -438,47 +390,12 @@
         ],
         "summary": "Get Signature",
         "operationId": "get_signature_api_profile_signature_get",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
                     "anyOf": [
                       {
@@ -489,6 +406,7 @@
                       }
                     ]
                   },
+                  "type": "object",
                   "title": "Response Get Signature Api Profile Signature Get"
                 }
               }
@@ -512,51 +430,17 @@
         ],
         "summary": "Put Signature",
         "operationId": "put_signature_api_profile_signature_put",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
                 "additionalProperties": true,
+                "type": "object",
                 "title": "Payload"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -564,10 +448,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
                     "type": "string"
                   },
+                  "type": "object",
                   "title": "Response Put Signature Api Profile Signature Put"
                 }
               }
@@ -591,50 +475,16 @@
         ],
         "summary": "Delete Signature",
         "operationId": "delete_signature_api_profile_signature_delete",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
                     "type": "null"
                   },
+                  "type": "object",
                   "title": "Response Delete Signature Api Profile Signature Delete"
                 }
               }
@@ -660,53 +510,19 @@
         ],
         "summary": "List Leaders",
         "operationId": "list_leaders_api_profiles_leaders_get",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
-                    "type": "array",
                     "items": {
                       "$ref": "#/components/schemas/LeaderProfileOut"
-                    }
+                    },
+                    "type": "array"
                   },
+                  "type": "object",
                   "title": "Response List Leaders Api Profiles Leaders Get"
                 }
               }
@@ -732,53 +548,19 @@
         ],
         "summary": "List Users",
         "operationId": "list_users_api_users_get",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
-                    "type": "array",
                     "items": {
                       "$ref": "#/components/schemas/UserOut"
-                    }
+                    },
+                    "type": "array"
                   },
+                  "type": "object",
                   "title": "Response List Users Api Users Get"
                 }
               }
@@ -801,53 +583,19 @@
           "users"
         ],
         "summary": "Create User",
-        "description": "Give someone access: a profile row + their email in the Access group.\n\nThere are no passwords — the person signs in with a one-time PIN sent to\nthis email by Cloudflare Access.",
+        "description": "Create the user and a one-time link with which they set their password.\n\nThe API sends no email: the admin passes the link on.",
         "operationId": "create_user_api_users_post",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
                 "additionalProperties": true,
+                "type": "object",
                 "title": "Payload"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "201": {
@@ -855,9 +603,56 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Create User Api Users Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{user_id}/password-link": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "summary": "New Password Link",
+        "description": "A new one-time link for a user who forgot the password or let the link expire.",
+        "operationId": "new_password_link_api_users__user_id__password_link_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response New Password Link Api Users  User Id  Password Link Post"
                 }
               }
             }
@@ -890,38 +685,6 @@
             "schema": {
               "type": "string",
               "title": "User Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -978,38 +741,6 @@
             "schema": {
               "type": "string",
               "title": "User Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -1116,38 +847,6 @@
               ],
               "title": "To"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -1179,40 +878,6 @@
         ],
         "summary": "Create Document",
         "operationId": "create_document_api_documents_post",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1265,38 +930,6 @@
               "type": "string",
               "title": "Doc Id"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -1336,38 +969,6 @@
             "schema": {
               "type": "string",
               "title": "Doc Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -1421,38 +1022,6 @@
               "type": "string",
               "title": "Doc Id"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -1499,38 +1068,6 @@
               "type": "string",
               "title": "Doc Id"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -1574,38 +1111,6 @@
             "schema": {
               "type": "string",
               "title": "Doc Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -1669,38 +1174,6 @@
               ],
               "title": "Download"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -1758,38 +1231,6 @@
               "default": false,
               "title": "Includeinactive"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -1828,40 +1269,6 @@
         ],
         "summary": "Create Scout",
         "operationId": "create_scout_api_scouts_post",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1909,40 +1316,6 @@
         ],
         "summary": "Import Scouts",
         "operationId": "import_scouts_api_scouts_import_post",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -1958,8 +1331,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Import Scouts Api Scouts Import Post"
                 }
               }
@@ -1986,40 +1359,6 @@
         "summary": "Import Camp Nights",
         "description": "Import SIIE \"Atividades por Elemento\": each matched scout's rows are\nreplaced (SIIE is the source of truth); unknown NINs (e.g. former members)\nare counted, not stored.",
         "operationId": "import_camp_nights_api_scouts_import_camp_nights_post",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -2035,8 +1374,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Import Camp Nights Api Scouts Import Camp Nights Post"
                 }
               }
@@ -2063,53 +1402,19 @@
         "summary": "Camp Night Totals",
         "description": "Camp-night total per scout, for scouts with imported SIIE data.",
         "operationId": "camp_night_totals_api_scouts_camp_nights_get",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
-                    "type": "object",
                     "additionalProperties": {
                       "type": "integer"
-                    }
+                    },
+                    "type": "object"
                   },
+                  "type": "object",
                   "title": "Response Camp Night Totals Api Scouts Camp Nights Get"
                 }
               }
@@ -2143,38 +1448,6 @@
             "schema": {
               "type": "string",
               "title": "Scout Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -2217,38 +1490,6 @@
             "schema": {
               "type": "string",
               "title": "Scout Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -2293,38 +1534,6 @@
             "schema": {
               "type": "string",
               "title": "Scout Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -2382,38 +1591,6 @@
               "type": "string",
               "title": "Scout Id"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -2459,38 +1636,6 @@
             "schema": {
               "type": "string",
               "title": "Scout Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -2538,38 +1683,6 @@
             "schema": {
               "type": "string",
               "title": "Scout Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -2670,38 +1783,6 @@
               ],
               "title": "To"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -2733,40 +1814,6 @@
         ],
         "summary": "Create Meeting",
         "operationId": "create_meeting_api_meetings_post",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2819,38 +1866,6 @@
               "type": "string",
               "title": "Meeting Id"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -2890,38 +1905,6 @@
             "schema": {
               "type": "string",
               "title": "Meeting Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -2974,38 +1957,6 @@
             "schema": {
               "type": "string",
               "title": "Meeting Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -3068,38 +2019,6 @@
                 }
               ],
               "title": "Download"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -3221,38 +2140,6 @@
                 }
               ],
               "title": "Included"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -3404,38 +2291,6 @@
               "default": 0,
               "title": "Offset"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -3474,40 +2329,6 @@
         ],
         "summary": "Create Item",
         "operationId": "create_item_api_ordem_items_post",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -3555,40 +2376,6 @@
         ],
         "summary": "Import Activities",
         "operationId": "import_activities_api_ordem_items_import_activities_post",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -3604,8 +2391,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Import Activities Api Ordem Items Import Activities Post"
                 }
               }
@@ -3639,38 +2426,6 @@
             "schema": {
               "type": "string",
               "title": "Item Id"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -3728,38 +2483,6 @@
               "type": "string",
               "title": "Item Id"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -3797,51 +2520,17 @@
         ],
         "summary": "Generate",
         "operationId": "generate_api_ordens_servico_generate_post",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
                 "additionalProperties": true,
+                "type": "object",
                 "title": "Body"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -3849,8 +2538,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": true,
+                  "type": "object",
                   "title": "Response Generate Api Ordens Servico Generate Post"
                 }
               }
@@ -3953,38 +2642,6 @@
               "type": "string",
               "default": "desc",
               "title": "Sortorder"
-            }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
             }
           }
         ],
@@ -4099,38 +2756,6 @@
               "default": "desc",
               "title": "Sortorder"
             }
-          },
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
           }
         ],
         "responses": {
@@ -4168,51 +2793,17 @@
         ],
         "summary": "Rewrite",
         "operationId": "rewrite_api_ai_rewrite_post",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
                 "additionalProperties": true,
+                "type": "object",
                 "title": "Body"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -4245,53 +2836,19 @@
         ],
         "summary": "Get Document Settings",
         "operationId": "get_document_settings_api_settings_documents_get",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
-                    "type": "array",
                     "items": {
                       "$ref": "#/components/schemas/DocumentSettingItem"
-                    }
+                    },
+                    "type": "array"
                   },
+                  "type": "object",
                   "title": "Response Get Document Settings Api Settings Documents Get"
                 }
               }
@@ -4315,49 +2872,15 @@
         ],
         "summary": "Put Document Settings",
         "operationId": "put_document_settings_api_settings_documents_put",
-        "parameters": [
-          {
-            "name": "cf-access-jwt-assertion",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf-Access-Jwt-Assertion"
-            }
-          },
-          {
-            "name": "CF_Authorization",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cf Authorization"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DocumentSettingsBody"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -4365,10 +2888,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "additionalProperties": {
                     "type": "string"
                   },
+                  "type": "object",
                   "title": "Response Put Document Settings Api Settings Documents Put"
                 }
               }

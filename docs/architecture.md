@@ -4,37 +4,34 @@ Deeper notes for QTScout. Pair this with `CLAUDE.md` (operating notes / quick
 reference). When something here drifts from the code, the code wins — update
 this file or delete the stale section.
 
-Everything runs on Cloudflare: the Next.js web (`apps/web`) and the FastAPI
-backend (`apps/api`) are two Workers on one hostname behind Cloudflare Access;
-the API is a **Python Worker on D1**. The backend was first a Hono/TS API, then
-FastAPI on Supabase Postgres (see the git history). See `apps/api/README.md`
-and `apps/api/DEPLOY.md`.
+Everything runs as containers on one server, deployed by Coolify: the Next.js web
+(`apps/web`), the FastAPI backend (`apps/api`) on a SQLite file, and a daily
+backup. See `DEPLOY.md` and `apps/api/README.md`.
 
 ## Monorepo layout
 
 npm workspaces + Turborepo for the TS side; the backend is a self-contained
-Python project with its own tooling (`uv`, `pywrangler`).
+Python project with its own tooling (`uv`).
 
 ```
 apps/
-├── web/                          # Next.js 16 UI (no business logic / DB) — Worker qtscout-web
-│   ├── worker.ts                 # Worker entry: /api/* -> API service binding, else OpenNext
+├── web/                          # Next.js 16 UI (no business logic / DB)
 │   ├── src/app/(app)/            # Authenticated, sidebar-shell pages
 │   │   ├── meetings/ documents/ ordem-servico/ membros/ profile/ settings/ search/
+│   ├── src/app/(login)/          # entrar/ (login), palavra-passe/ (one-time link)
 │   ├── src/components/           # ordem-servico, membros, documents, editor, providers, ui
-│   └── src/lib/                  # api-client (apiFetch), api-hooks (SWR), flags (Flagship),
+│   └── src/lib/                  # api-client (apiFetch), api-hooks (SWR), flags,
 │                                 #   api-types/api-schemas (generated)
-└── api/                          # FastAPI — Python Worker qtscout-api (no public route)
-    ├── pyproject.toml  uv.lock  wrangler.jsonc  DEPLOY.md
-    ├── src/entry.py              # Worker entrypoint (ASGI adapter, env, bindings)
+└── api/                          # FastAPI (reached only through the web)
+    ├── pyproject.toml  uv.lock  Dockerfile
     ├── src/app/
-    │   ├── main.py config.py runtime.py db.py deps.py auth.py access_admin.py
-    │   ├── routers/  models/  schemas/   # 13 routers · 11 models · Pydantic schemas
+    │   ├── main.py config.py db.py deps.py auth.py migrate.py backup.py
+    │   ├── routers/  models/  schemas/   # 13 routers · models · Pydantic schemas
     │   ├── core/                 # ordem_*, siie_*, document_utils, meeting_search, ordem_categories(.json)
-    │   └── pdf/                  # render.py (Browser Run) + html_builders + templates + fonts + assets
-    ├── d1/migrations/            # D1 schema (0001 generated from the models)
-    ├── scripts/                  # gen_schema, local_db, export_openapi, pg_to_d1 (one-off)
-    └── tests/                    # pytest on SQLite with the D1 schema
+    │   └── pdf/                  # render.py (Chromium) + html_builders + templates + fonts + assets
+    ├── migrations/               # database schema (0001 generated from the models)
+    ├── scripts/                  # gen_schema, local_db, password_link, export_openapi, import_d1 (one-off)
+    └── tests/                    # pytest
 
 packages/
 └── types/   # @qtscout/types — the only shared TS package: types + FE runtime
@@ -50,11 +47,11 @@ Internal TS packages ship **raw TypeScript** (no build), consumed by Next via
 
 ## Domain model
 
-11 tables (SQLAlchemy models in `apps/api/src/app/models/`, keeping the
-camelCase column names the schema was born with under Prisma).
+SQLAlchemy models in `apps/api/src/app/models/`, keeping the
+camelCase column names the schema was born with under Prisma. `login.py` holds the login's own three tables.
 
 ```
-Profile (profiles; the Access email maps to Profile.email)
+Profile (profiles; signs in with Profile.email)
   │   role: ADMIN | LEADER | MEMBER             # coarse system permission
   │   roles: string[]                           # human-readable functions
   │   section: OrdemSection?                    # only meaningful with section-level roles
@@ -90,27 +87,22 @@ OrdemItem (ordem_items)
 
 ## Auth flow
 
-**Cloudflare Access** (one-time PIN by email) guards the whole hostname; there
-are no passwords and no sign-in pages in the app.
+Email and password, in the app itself (`apps/api/src/app/auth.py`).
 
-1. Access lets a request through only for emails in the Access group
-   `qtscout-users`, and attaches a signed JWT (`Cf-Access-Jwt-Assertion`
-   header + `CF_Authorization` cookie).
-2. The web Worker forwards same-origin `/api/*` to the API Worker unchanged
-   (service binding), so the JWT travels with it. `apiFetch()` is a plain
-   same-origin fetch; when the Access session has expired it reloads the page
-   so Access can show its login.
-3. **API** (`apps/api/src/app/deps.py`, `auth.py`): `current_user` verifies the
-   JWT against the team JWKS (RS256, application `ACCESS_AUD`, issuer; keys
-   cached per isolate), then loads the `Profile` **by email** — 401 without a
-   valid token, 403 when the email has no profile — and returns
-   `SessionUser {id, email, name, username, role}`. `AdminUser` adds the ADMIN
-   check.
-4. Users are created/deleted by an ADMIN (`POST/DELETE /api/users`), which
-   also adds/removes the email in the Access group via the Cloudflare API
-   (`access_admin.py`). No self-registration.
+1. An ADMIN creates the user (`POST /api/users`) and gets a one-time link,
+   `/palavra-passe#<token>`, to send them (the API sends no email). It lasts 7
+   days; `POST /api/users/{id}/password-link` makes another, which is also the way
+   to reset a password. Setting the password ends the profile's other sessions.
+2. `POST /api/auth/login` checks the password (scrypt) and creates a row in
+   `sessions`. The browser gets a random token in an HttpOnly, Secure,
+   SameSite=Lax cookie, for 7 days. The database only has hashes of the tokens.
+3. The web forwards same-origin `/api/*` to the API with its cookies.
+   `current_user` (`deps.py`) finds the session's `Profile` — 401 without one —
+   and returns `SessionUser {id, email, name, username, role}`. `AdminUser` adds
+   the ADMIN check.
+4. On a 401, `apiFetch()` goes to `/entrar?next=…`.
 
-`AUTH_MODE=dev` + `AUTH_DEV_EMAIL` skips Access (local dev and E2E only). No
+Failed logins are limited per address and per email, in the process's memory. No
 per-route authZ beyond the deps; handlers check `user.role` directly. Errors
 render as `{"error": …}` (an exception handler in `app/main.py`).
 
@@ -166,7 +158,7 @@ Assistente. Section-level: Chefe de Unidade (+ Adjunto), Instrutor — all requi
                                   #   snapshot holds resolved names, not refs
 6. Auto-include admissions  → efetivo.admissao[section]
 7. Auto-include noites      → group badges by (section,count) → noitesCampo[section]
-8. One atomic D1 batch (create_numbered_document): bump DocumentSequence →
+8. One transaction (create_numbered_document): bump DocumentSequence →
    insert Document (content = JSON) → mark source items includedInOsId
 9. Return { …document, identifier, itemCount, autoAdmissions, autoNightsBadges }
 ```
@@ -176,18 +168,12 @@ from PATCH/DELETE. The OS PDF reads only `Document.content`.
 
 ## PDF rendering
 
-`apps/api/src/app/pdf/` — `render.py` sends the page HTML to **Browser Run**
-(the `BROWSER` binding, `quickAction("pdf")`: headless Chromium, A4, print
-backgrounds). The repeating header (logos + group name) and footer (page X of
-Y) are Chromium print templates, which can't load URLs or page fonts, so they
-use inline styles and data-URI logos. Page fonts (Lato, Caveat) are subset to
-Latin WOFF2 and **inlined as data URIs**: Browser Run can't fetch anything from
-our hostname, which sits behind Access. Browser Run rate-limits quick actions
-(on Workers Free, one per 10 s per account): a 429 is retried once after
-`Retry-After`, then answered with 503 and a pt-PT message.
-
-Outside the Worker the same HTML and print options go through Playwright's
-Chromium (dev dependency), so local dev and E2E get the same PDFs.
+`apps/api/src/app/pdf/` — `render.py` prints the page HTML with Playwright's
+headless Chromium (A4, print backgrounds), one PDF at a time. The repeating
+header (logos + group name) and footer (page X of Y) are Chromium print
+templates, which can't load URLs or page fonts, so they use inline styles and
+data-URI logos. Page fonts (Lato, Caveat) are subset to Latin WOFF2 and inlined.
+The page holds what users wrote, so it runs without JavaScript or network.
 
 - `html_builders.py` — meeting body (incl. the CA-only signature page) and the
   document body/signature; `format_date_pt` for pt-PT dates.
@@ -220,26 +206,17 @@ Section mapping — members: last letter of `Categoria`
 (`L→ALCATEIA, E→EXPEDICAO, P→COMUNIDADE, C→CLA`, else null = leader).
 Activities: a single-letter `Sigla Seccao` → its section; else null (Agrupamento).
 
-## Database (D1)
+## Database (SQLite)
 
-- **D1** database `qtscout` (binding `DB`). D1 has no Python driver, so
-  `apps/api/src/app/db.py` implements a minimal DB-API connection over the
-  binding and blocks on each call with Pyodide's `run_sync`. The ORM is
-  therefore **synchronous** (handlers stay `async def`, session calls have no
-  `await`). Statements returning rows use D1 `raw()` (positional columns);
-  writes use `run()` so UPDATE/DELETE report real row counts to the ORM.
-- **No interactive transactions**: each statement autocommits; `commit()` and
-  `rollback()` are no-ops on D1. Writes that must land together go through
-  `atomic_batch()` (one D1 batch = one implicit transaction): document
-  numbering and OS generation use it. D1 caps a statement at 100 bound
-  parameters.
-- Locally (uvicorn, pytest, E2E) the same code runs on stdlib `sqlite3` with the
-  same schema (`scripts/local_db.py`, the `db` test fixture).
+- One file (`DATABASE_URL`), one API process. The ORM is **synchronous**:
+  handlers stay `async def`, session calls have no `await`.
+- Raw writes that must land together go through `atomic_batch()` (one
+  transaction): document numbering and OS generation use it.
 - Models map snake_case attrs to the camelCase columns; enums are plain
   strings, JSON columns are text, timestamps are naive-UTC text set app-side.
-- Schema: `d1/migrations/` (`0001_init.sql` generated from the models by
-  `scripts/gen_schema.py`; later changes are new numbered files applied with
-  `wrangler d1 migrations apply`).
+- Schema: `migrations/` (`0001_init.sql` generated from the models by
+  `scripts/gen_schema.py`; later changes are new numbered files). `app/migrate.py`
+  applies the missing ones when the container starts.
 - Search: FTS5 table `meeting_search` (`core/meeting_search.py`), filled by the
   meetings router with HTML-stripped text; accent-insensitive
   (`remove_diacritics`), prefix terms, ranked by weighted bm25.
@@ -249,27 +226,21 @@ Activities: a single-letter `Sigla Seccao` → its section; else null (Agrupamen
 
 ## Feature flags
 
-Three booleans from the Cloudflare Flagship binding (`FLAGS`), read in
-`apps/web/src/lib/flags.ts`, default `true` (fail open): `oficio-enabled`,
-`circular-enabled`, `ordem-servico-enabled`. They gate the document types in the
-UI and the `/ordem-servico` nav entry. Flags live **only in `apps/web`** (UI
-visibility); the API does not enforce them.
+Three settings of the web container, read in `apps/web/src/lib/flags.ts` and on
+unless "false": `OFICIO_ENABLED`, `CIRCULAR_ENABLED`, `ORDEM_SERVICO_ENABLED`.
+They gate the document types in the UI and the `/ordem-servico` nav entry. Flags
+live **only in `apps/web`** (UI visibility); the API does not enforce them.
 
 ## Deployment
 
-- **Web** → Worker `qtscout-web` (OpenNext), custom domain
-  `qtscout.cardosojcs.org` only (`workers.dev` and preview URLs disabled), built
-  and deployed by Workers Builds on push to `main`.
-- **API** → Python Worker `qtscout-api`, no public route; deployed with
-  `uv run pywrangler deploy` from `apps/api`.
-- **Access** application `qtscout` covers the hostname (group `qtscout-users`).
-- Runbook: `apps/api/DEPLOY.md`.
+`compose.yaml` on Coolify; pushes to `main` that pass Forgejo Actions move the
+`production` branch, which Coolify deploys. Runbook: `DEPLOY.md`.
 
 ## Commands
 
 - **API** (from `apps/api/`): `uv run pytest`, `uv run ruff check src tests scripts`,
   `uv run mypy src/app`, `uv run python scripts/export_openapi.py`,
-  `uv run pywrangler dev|deploy`, `npx wrangler d1 migrations apply qtscout`.
+  `uv run python -m app.migrate`.
 - **Web** (root): `npm run dev` (web :3000), `npm run build` / `typecheck` /
   `lint`, `npm run gen:api-types`, `npm run sync:categories[:check]`,
   `npm run docs:sync | docs:check`, `npm run test:e2e`.

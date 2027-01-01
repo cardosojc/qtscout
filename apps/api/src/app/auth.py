@@ -1,87 +1,212 @@
-"""Cloudflare Access identity verification.
+"""Passwords, one-time links and sessions.
 
-The web and the API share one hostname behind a Cloudflare Access application.
-After the user signs in (one-time PIN by email), Access attaches a signed JWT to
-every request: the `Cf-Access-Jwt-Assertion` header, plus the `CF_Authorization`
-cookie. We verify it offline against the team's JWKS (RS256, keys fetched and
-cached per isolate) and check the application audience, so per-request auth makes no
-network round-trip. The verified email is the identity; `deps.current_user`
-maps it to a `Profile`.
-
-`AUTH_MODE=dev` skips Access entirely and authenticates every request as
-`AUTH_DEV_EMAIL` — for local development and the Playwright suite, where there
-is no Access in front of localhost. Never set it in production.
+There is no self-registration and no email: an admin creates the user and sends
+them a one-time link, with which they set their password (the same link resets a
+forgotten one). Signing in creates a row in `sessions` and gives the browser a
+random token in an HttpOnly cookie. Only hashes of the tokens are stored, so a
+copy of the database lets nobody in.
 """
 
-import json
+import hashlib
+import hmac
+import secrets
 import time
-from typing import Any
+from collections import defaultdict, deque
+from datetime import timedelta
 
-import jwt
+from fastapi import HTTPException, Request, Response
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.config import get_settings
-from app.runtime import http_request
+from app.models import Credential, LoginSession, PasswordLink, Profile
+from app.models._columns import utcnow
 
-ACCESS_JWT_HEADER = "cf-access-jwt-assertion"
-ACCESS_JWT_COOKIE = "CF_Authorization"
+SESSION_COOKIE = "qtscout_session"
+SESSION_TTL = timedelta(days=7)
+LINK_TTL = timedelta(days=7)
+MIN_PASSWORD_LENGTH = 10
+MAX_PASSWORD_LENGTH = 200
 
-# Team signing keys by `kid`, refreshed at most every _JWKS_TTL seconds (and on
-# an unknown kid, which is how Access key rotation shows up).
-_JWKS_TTL = 3600.0
-_jwks: dict[str, Any] = {}
-_jwks_fetched_at = 0.0
-
-
-async def _fetch_jwks() -> None:
-    global _jwks, _jwks_fetched_at
-    url = f"https://{get_settings().access_team_domain}/cdn-cgi/access/certs"
-    status, body = await http_request("GET", url)
-    if status != 200 or not isinstance(body, dict):
-        return
-    keys = jwt.PyJWKSet.from_json(json.dumps(body)).keys
-    _jwks = {k.key_id: k.key for k in keys if k.key_id}
-    _jwks_fetched_at = time.monotonic()
+# scrypt: 32 MB and ~0.1 s per try.
+_N, _R, _P = 2**15, 8, 3
+_MAXMEM = 64 * 1024 * 1024
 
 
-async def _signing_key(token: str) -> Any | None:
-    kid = jwt.get_unverified_header(token).get("kid")
-    if not isinstance(kid, str):
-        return None
-    stale = time.monotonic() - _jwks_fetched_at > _JWKS_TTL
-    if kid not in _jwks or stale:
-        await _fetch_jwks()
-    return _jwks.get(kid)
+def _scrypt(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
+    return hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p, maxmem=_MAXMEM, dklen=32)
 
 
-async def _verify_access_jwt(token: str) -> str | None:
-    """Verify an Access JWT against the team JWKS; return the lower-cased email or None."""
-    settings = get_settings()
-    try:
-        key = await _signing_key(token)
-        if key is None:
-            return None
-        claims: dict[str, Any] = jwt.decode(
-            token,
-            key,
-            algorithms=["RS256"],
-            audience=settings.access_aud,
-            issuer=f"https://{settings.access_team_domain}",
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    return f"scrypt${_N}${_R}${_P}${salt.hex()}${_scrypt(password, salt, _N, _R, _P).hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    _, n, r, p, salt, digest = stored.split("$")
+    found = _scrypt(password, bytes.fromhex(salt), int(n), int(r), int(p))
+    return hmac.compare_digest(found, bytes.fromhex(digest))
+
+
+# Checked when the email is unknown, so that it takes as long as a wrong password.
+_NOBODY = f"scrypt${_N}${_R}${_P}${'00' * 16}${'00' * 32}"
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+class _Failures:
+    """Failed logins of the last 15 minutes, per key (in memory: one process)."""
+
+    window = 15 * 60
+
+    def __init__(self) -> None:
+        self._times: dict[str, deque[float]] = defaultdict(deque)
+
+    def count(self, key: str) -> int:
+        times = self._times.get(key)
+        if times is None:
+            return 0
+        while times and times[0] < time.monotonic() - self.window:
+            times.popleft()
+        if not times:
+            del self._times[key]
+        return len(times)
+
+    def add(self, key: str) -> None:
+        if len(self._times) > 10_000:  # forget the expired ones
+            for k in list(self._times):
+                self.count(k)
+        self._times[key].append(time.monotonic())
+
+    def forgive(self, key: str) -> None:
+        """Take back the last one: that login was right."""
+        if self.count(key):
+            self._times[key].pop()
+
+    def clear(self) -> None:
+        self._times.clear()
+
+
+failures = _Failures()
+_MAX_PER_ADDRESS = 20
+_MAX_PER_EMAIL = 50
+
+
+def client_address(request: Request) -> str:
+    """The visitor's address: the first of X-Forwarded-For.
+
+    The API is only reachable through the proxy (which replaces what the visitor
+    sends in that header) and the web server (which appends to it).
+    """
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return forwarded or (request.client.host if request.client else "")
+
+
+async def check_login(session: Session, email: str, password: str, address: str) -> Profile:
+    """The profile with this email and password, or HTTP 401/429."""
+    email = email.strip().lower()
+    keys = (f"address:{address}", f"email:{email}")
+    if failures.count(keys[0]) >= _MAX_PER_ADDRESS or failures.count(keys[1]) >= _MAX_PER_EMAIL:
+        raise HTTPException(429, "Demasiadas tentativas. Tente novamente daqui a 15 minutos.")
+    # Counted before the (slow) check, so that parallel tries count too.
+    for key in keys:
+        failures.add(key)
+    row = session.execute(
+        select(Profile, Credential.password_hash)
+        .join(Credential, Credential.profile_id == Profile.id)
+        .where(func.lower(Profile.email) == email)
+    ).first()
+    stored = row[1] if row else _NOBODY
+    ok = await run_in_threadpool(verify_password, password[:MAX_PASSWORD_LENGTH], stored)
+    if row is None or not ok:
+        raise HTTPException(401, "Email ou palavra-passe incorretos")
+    for key in keys:
+        failures.forgive(key)
+    profile: Profile = row[0]
+    return profile
+
+
+def start_session(session: Session, response: Response, profile_id: str) -> None:
+    now = utcnow()
+    session.execute(delete(LoginSession).where(LoginSession.expires_at < now))
+    token = secrets.token_urlsafe(32)
+    session.add(
+        LoginSession(
+            token_hash=_token_hash(token), profile_id=profile_id, expires_at=now + SESSION_TTL
         )
-    except Exception:
-        return None
-    email = claims.get("email")
-    if not isinstance(email, str) or not email:
-        # Service-token JWTs carry no email; they are not user sessions.
-        return None
-    return email.strip().lower()
+    )
+    session.commit()
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=int(SESSION_TTL.total_seconds()),
+        httponly=True,
+        secure=get_settings().cookie_secure,
+        samesite="lax",
+    )
 
 
-async def identify(header_token: str | None, cookie_token: str | None) -> str | None:
-    """Return the authenticated email for this request, or None."""
-    settings = get_settings()
-    if settings.auth_mode == "dev":
-        return settings.auth_dev_email.strip().lower() if settings.auth_dev_email else None
-    token = header_token or cookie_token
+def end_session(session: Session, response: Response, token: str | None) -> None:
+    if token:
+        session.execute(delete(LoginSession).where(LoginSession.token_hash == _token_hash(token)))
+        session.commit()
+    response.delete_cookie(SESSION_COOKIE, httponly=True, samesite="lax")
+
+
+def session_profile(session: Session, token: str | None) -> Profile | None:
     if not token:
         return None
-    return await _verify_access_jwt(token)
+    return session.scalar(
+        select(Profile)
+        .join(LoginSession, LoginSession.profile_id == Profile.id)
+        .where(LoginSession.token_hash == _token_hash(token), LoginSession.expires_at > utcnow())
+    )
+
+
+def create_password_link(session: Session, profile_id: str) -> str:
+    """A new one-time token for this profile; an earlier one stops working."""
+    token = secrets.token_urlsafe(32)
+    session.merge(
+        PasswordLink(
+            profile_id=profile_id, token_hash=_token_hash(token), expires_at=utcnow() + LINK_TTL
+        )
+    )
+    session.commit()
+    return token
+
+
+def password_link_path(token: str) -> str:
+    # After the "#", so that it's in no server's log.
+    return f"/palavra-passe#{token}"
+
+
+def set_password(session: Session, profile_id: str, password_hash: str) -> None:
+    """Also signs the profile out everywhere and uses up its link."""
+    session.merge(Credential(profile_id=profile_id, password_hash=password_hash))
+    session.execute(delete(PasswordLink).where(PasswordLink.profile_id == profile_id))
+    session.execute(delete(LoginSession).where(LoginSession.profile_id == profile_id))
+    session.commit()
+
+
+async def use_password_link(session: Session, token: str, password: str) -> Profile:
+    if not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
+        raise HTTPException(
+            400, f"A palavra-passe deve ter pelo menos {MIN_PASSWORD_LENGTH} caracteres"
+        )
+    find = (
+        select(Profile)
+        .join(PasswordLink, PasswordLink.profile_id == Profile.id)
+        .where(PasswordLink.token_hash == _token_hash(token), PasswordLink.expires_at > utcnow())
+    )
+    invalid = HTTPException(400, "Ligação inválida ou expirada. Peça outra a um administrador.")
+    if session.scalar(find) is None:
+        raise invalid
+    password_hash = await run_in_threadpool(hash_password, password)
+    profile = session.scalar(find)  # again: it may have been used meanwhile
+    if profile is None:
+        raise invalid
+    set_password(session, profile.id, password_hash)
+    return profile

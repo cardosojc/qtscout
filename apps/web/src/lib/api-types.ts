@@ -55,6 +55,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_api_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Password
+         * @description Set the password with a one-time link's token, and sign in.
+         */
+        post: operations["set_password_api_auth_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profile/roles": {
         parameters: {
             query?: never;
@@ -139,12 +193,31 @@ export interface paths {
         put?: never;
         /**
          * Create User
-         * @description Give someone access: a profile row + their email in the Access group.
+         * @description Create the user and a one-time link with which they set their password.
          *
-         *     There are no passwords — the person signs in with a one-time PIN sent to
-         *     this email by Cloudflare Access.
+         *     The API sends no email: the admin passes the link on.
          */
         post: operations["create_user_api_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{user_id}/password-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Password Link
+         * @description A new one-time link for a user who forgot the password or let the link expire.
+         */
+        post: operations["new_password_link_api_users__user_id__password_link_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1115,15 +1188,112 @@ export interface operations {
     get_profile_api_auth_profile_get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionUser"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_api_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionUser"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_password_api_auth_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -1148,13 +1318,9 @@ export interface operations {
     get_roles_api_profile_roles_get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1183,13 +1349,9 @@ export interface operations {
     put_roles_api_profile_roles_put: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -1224,13 +1386,9 @@ export interface operations {
     get_section_api_profile_section_get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1259,13 +1417,9 @@ export interface operations {
     put_section_api_profile_section_put: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -1300,13 +1454,9 @@ export interface operations {
     get_signature_api_profile_signature_get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1335,13 +1485,9 @@ export interface operations {
     put_signature_api_profile_signature_put: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -1376,13 +1522,9 @@ export interface operations {
     delete_signature_api_profile_signature_delete: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1411,13 +1553,9 @@ export interface operations {
     list_leaders_api_profiles_leaders_get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1446,13 +1584,9 @@ export interface operations {
     list_users_api_users_get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1481,13 +1615,9 @@ export interface operations {
     create_user_api_users_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -1519,18 +1649,47 @@ export interface operations {
             };
         };
     };
-    delete_user_route_api_users__user_id__delete: {
+    new_password_link_api_users__user_id__password_link_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 user_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_user_route_api_users__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1559,15 +1718,11 @@ export interface operations {
     update_user_role_api_users__user_id__patch: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 user_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -1608,13 +1763,9 @@ export interface operations {
                 from?: string | null;
                 to?: string | null;
             };
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1641,13 +1792,9 @@ export interface operations {
     create_document_api_documents_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -1680,15 +1827,11 @@ export interface operations {
     get_document_api_documents__doc_id__get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 doc_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1715,15 +1858,11 @@ export interface operations {
     update_document_api_documents__doc_id__put: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 doc_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -1756,15 +1895,11 @@ export interface operations {
     delete_document_api_documents__doc_id__delete: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 doc_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1793,15 +1928,11 @@ export interface operations {
     sign_document_api_documents__doc_id__sign_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 doc_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1830,15 +1961,11 @@ export interface operations {
     unsign_document_api_documents__doc_id__sign_delete: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 doc_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1869,15 +1996,11 @@ export interface operations {
             query?: {
                 download?: string | null;
             };
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 doc_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1907,13 +2030,9 @@ export interface operations {
                 section?: string | null;
                 includeInactive?: boolean;
             };
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -1942,13 +2061,9 @@ export interface operations {
     create_scout_api_scouts_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -1983,13 +2098,9 @@ export interface operations {
     import_scouts_api_scouts_import_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: {
             content: {
@@ -2022,13 +2133,9 @@ export interface operations {
     import_camp_nights_api_scouts_import_camp_nights_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: {
             content: {
@@ -2061,13 +2168,9 @@ export interface operations {
     camp_night_totals_api_scouts_camp_nights_get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2098,15 +2201,11 @@ export interface operations {
     scout_camp_nights_api_scouts__scout_id__camp_nights_get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 scout_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2133,15 +2232,11 @@ export interface operations {
     get_scout_api_scouts__scout_id__get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 scout_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2170,15 +2265,11 @@ export interface operations {
     delete_scout_api_scouts__scout_id__delete: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 scout_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2207,15 +2298,11 @@ export interface operations {
     update_scout_api_scouts__scout_id__patch: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 scout_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -2250,15 +2337,11 @@ export interface operations {
     get_nights_badges_api_scouts__scout_id__nights_badges_get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 scout_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2287,15 +2370,11 @@ export interface operations {
     put_nights_badges_api_scouts__scout_id__nights_badges_put: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 scout_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -2335,13 +2414,9 @@ export interface operations {
                 from?: string | null;
                 to?: string | null;
             };
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2368,13 +2443,9 @@ export interface operations {
     create_meeting_api_meetings_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -2407,15 +2478,11 @@ export interface operations {
     get_meeting_api_meetings__meeting_id__get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 meeting_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2442,15 +2509,11 @@ export interface operations {
     update_meeting_api_meetings__meeting_id__put: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 meeting_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -2483,15 +2546,11 @@ export interface operations {
     delete_meeting_api_meetings__meeting_id__delete: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 meeting_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2522,15 +2581,11 @@ export interface operations {
             query?: {
                 download?: string | null;
             };
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 meeting_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2582,13 +2637,9 @@ export interface operations {
                 section?: string | null;
                 included?: string | null;
             };
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2627,13 +2678,9 @@ export interface operations {
                 limit?: number | null;
                 offset?: number;
             };
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2662,13 +2709,9 @@ export interface operations {
     create_item_api_ordem_items_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -2703,13 +2746,9 @@ export interface operations {
     import_activities_api_ordem_items_import_activities_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: {
             content: {
@@ -2742,15 +2781,11 @@ export interface operations {
     delete_item_api_ordem_items__item_id__delete: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 item_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2779,15 +2814,11 @@ export interface operations {
     update_item_api_ordem_items__item_id__patch: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path: {
                 item_id: string;
             };
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -2822,13 +2853,9 @@ export interface operations {
     generate_api_ordens_servico_generate_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -2870,13 +2897,9 @@ export interface operations {
                 sortBy?: string;
                 sortOrder?: string;
             };
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2910,13 +2933,9 @@ export interface operations {
                 sortBy?: string;
                 sortOrder?: string;
             };
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -2943,13 +2962,9 @@ export interface operations {
     rewrite_api_ai_rewrite_post: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -2982,13 +2997,9 @@ export interface operations {
     get_document_settings_api_settings_documents_get: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -3017,13 +3028,9 @@ export interface operations {
     put_document_settings_api_settings_documents_put: {
         parameters: {
             query?: never;
-            header?: {
-                "cf-access-jwt-assertion"?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: {
-                CF_Authorization?: string | null;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {

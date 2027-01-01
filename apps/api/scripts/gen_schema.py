@@ -1,4 +1,4 @@
-"""Print the D1/SQLite schema generated from the SQLAlchemy models.
+"""Print the SQLite schema generated from the SQLAlchemy models.
 
     uv run python scripts/gen_schema.py
 
@@ -6,8 +6,7 @@ Prints the full schema from the models (0001_init.sql was generated this way;
 later tables get their own numbered migration, so compare rather than
 overwrite). The models are the source of truth for tables/indexes; the FTS5 search table
 (src/app/core/meeting_search.py) is appended here since it has no model. Later
-schema changes are new numbered files in d1/migrations/ (`wrangler d1
-migrations create`), applied with `wrangler d1 migrations apply`.
+schema changes are new numbered files in migrations/ (src/app/migrate.py applies them).
 """
 
 import sys
