@@ -19,12 +19,9 @@ test.describe('Meetings List', () => {
     const meetingCards = page.getByRole('link', { name: 'PDF' }).first()
 
     // Either we have meetings or the empty state
-    const hasEmpty = await emptyMsg.isVisible().catch(() => false)
-    const hasMeetings = await meetingCards.isVisible().catch(() => false)
+    await expect(emptyMsg.or(meetingCards)).toBeVisible()
 
-    expect(hasEmpty || hasMeetings).toBeTruthy()
-
-    if (hasEmpty) {
+    if (await emptyMsg.isVisible()) {
       await expect(page.getByRole('link', { name: 'Criar Primeira Reunião' })).toBeVisible()
     }
   })
